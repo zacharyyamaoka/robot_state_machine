@@ -1,0 +1,16 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: 2ed931d
+_src_path: gh:zacharyyamaoka/package_template
+author: Zach Yamaoka
+kind: library
+languages:
+- python
+module: robot_state_machine
+name: robot-state-machine
+one_line: A state machine as an SCXML file + inputs in -> the next state out, on a
+    stock statechart engine
+owner: zacharyyamaoka
+summary: 'The state-machine tool, the sibling of robot_bt: it loads, steps, checks
+    and draws W3C SCXML state machines on the stock python-statemachine engine. It
+    holds no robot''s machines; each component ships its own (robot_components'' part
+    status is the first).'

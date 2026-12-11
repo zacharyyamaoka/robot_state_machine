@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A flat machine with two events, for the tests: a door that opens on `push` unless locked. -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="python" name="Door" initial="closed">
+  <datamodel>
+    <data id="locked" expr="False"/>
+    <data id="force" expr="0.0"/>
+  </datamodel>
+  <state id="closed">
+    <transition event="push" cond="not locked and force > 5.0" target="open"/>
+  </state>
+  <state id="open">
+    <transition event="close" target="closed"/>
+  </state>
+</scxml>
