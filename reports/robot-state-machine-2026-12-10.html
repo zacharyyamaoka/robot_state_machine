@@ -1,0 +1,339 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width">
+<title>robot_state_machine</title><style>
+body{font:15px/1.5 -apple-system,Segoe UI,Helvetica,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}
+h1{font-size:24px} h2{margin-top:36px;border-bottom:1px solid #ddd} code{background:#f4f4f4;padding:0 3px}
+.verdict{background:#e9f6ec;border-left:4px solid #3a9a50;padding:10px 14px}
+table{border-collapse:collapse;width:100%;margin:10px 0} td,th{border:1px solid #ddd;padding:6px 8px;vertical-align:top}
+th{background:#f6f6f6;text-align:left} .num{text-align:center} tr.chosen{background:#eaf4ff} .against{color:#a33}
+pre{background:#fafafa;border:1px solid #e3e3e3;padding:10px;overflow:auto;font-size:12.5px}
+.st{padding:1px 6px;border-radius:4px} .operational{background:#d9f2de} .offline{background:#f9d9d9}
+.maintenance{background:#e9e0f7} .initialization,.software_update{background:#e3ecf9}
+.diagram{overflow:auto;border:1px solid #e3e3e3;padding:8px} .diagram svg{max-width:100%;height:auto}
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f0f0f0; }
+.hl .c { color: #60A0B0; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #007020; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #007020 } /* Comment.Preproc */
+.hl .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.hl .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #F00 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #00A000 } /* Generic.Inserted */
+.hl .go { color: #888 } /* Generic.Output */
+.hl .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #007020 } /* Keyword.Pseudo */
+.hl .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #902000 } /* Keyword.Type */
+.hl .m { color: #40A070 } /* Literal.Number */
+.hl .s { color: #4070A0 } /* Literal.String */
+.hl .na { color: #4070A0 } /* Name.Attribute */
+.hl .nb { color: #007020 } /* Name.Builtin */
+.hl .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.hl .no { color: #60ADD5 } /* Name.Constant */
+.hl .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.hl .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #007020 } /* Name.Exception */
+.hl .nf { color: #06287E } /* Name.Function */
+.hl .nl { color: #002070; font-weight: bold } /* Name.Label */
+.hl .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #BB60D5 } /* Name.Variable */
+.hl .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #40A070 } /* Literal.Number.Bin */
+.hl .mf { color: #40A070 } /* Literal.Number.Float */
+.hl .mh { color: #40A070 } /* Literal.Number.Hex */
+.hl .mi { color: #40A070 } /* Literal.Number.Integer */
+.hl .mo { color: #40A070 } /* Literal.Number.Oct */
+.hl .sa { color: #4070A0 } /* Literal.String.Affix */
+.hl .sb { color: #4070A0 } /* Literal.String.Backtick */
+.hl .sc { color: #4070A0 } /* Literal.String.Char */
+.hl .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.hl .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #4070A0 } /* Literal.String.Double */
+.hl .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.hl .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.hl .sx { color: #C65D09 } /* Literal.String.Other */
+.hl .sr { color: #235388 } /* Literal.String.Regex */
+.hl .s1 { color: #4070A0 } /* Literal.String.Single */
+.hl .ss { color: #517918 } /* Literal.String.Symbol */
+.hl .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #06287E } /* Name.Function.Magic */
+.hl .vc { color: #BB60D5 } /* Name.Variable.Class */
+.hl .vg { color: #BB60D5 } /* Name.Variable.Global */
+.hl .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.hl .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.hl .il { color: #40A070 } /* Literal.Number.Integer.Long */</style></head><body>
+<h1>robot_state_machine — a state machine in every component's cell</h1>
+<p class=verdict><b>The cell's status is now an SCXML file stepped by a stock statechart engine</b> — new package
+<code>~/robot_state_machine</code> (<code>86293ee</code>, private GitHub), wired into
+robot_components on <code>main</code> (<code>00f2ad3</code>). Same answers as the old
+code table on all 840 input combinations; a repeat step costs 0.9 µs, a new one 468 µs.</p>
+
+<h2>Five proposals, scored</h2>
+<p>Criteria first (weights for a cell ticking at 50 Hz in every component), then each proposal scored 1–5.
+robot_bt's standing rule (“100% I don't think we need to hand roll this at all our selves”) is why “stock” weighs 3.</p>
+<table class=props><tr><th>Proposal</th><th>Stock, not hand-rolled<br><small>weight 3</small></th><th>Pure and cheap at 50 Hz<br><small>weight 3</small></th><th>Readable as data<br><small>weight 2</small></th><th>Drop-in per component<br><small>weight 2</small></th><th>Small<br><small>weight 1</small></th><th>Score</th></tr><tr class=''><td><b>1 · Lift the if-table into a package</b><br><small>first_match(rows) over (cond, target, why) tuples in Python</small><br><small class=against>against: hand-rolled engine (robot_bt&#x27;s rule forbids it); rows are code</small></td><td class=num>2</td><td class=num>5</td><td class=num>2</td><td class=num>3</td><td class=num>5</td><td class=num><b>36</b></td></tr><tr class=''><td><b>2 · Our own rule dataclasses</b><br><small>When(field=&#x27;error&#x27;, is_=True) -&gt; &#x27;offline&#x27;, our interpreter + drawing</small><br><small class=against>against: a new format AND a new engine nobody else maintains</small></td><td class=num>1</td><td class=num>5</td><td class=num>4</td><td class=num>4</td><td class=num>5</td><td class=num><b>39</b></td></tr><tr class=''><td><b>3 · ROS 2 managed-node lifecycle</b><br><small>unconfigured / inactive / active / finalized as the cell&#x27;s machine</small><br><small class=against>against: command-driven, not diagnostics-driven; states are not robot_msgs MODES</small></td><td class=num>4</td><td class=num>3</td><td class=num>3</td><td class=num>2</td><td class=num>3</td><td class=num><b>34</b></td></tr><tr class='chosen'><td><b>4 · SCXML files on python-statemachine, pure + memoized</b><br><small>W3C SCXML document per machine; stock engine; step(state, inputs) cached</small><br><small class=against>against: engine is ~300 us cold (memo makes repeats ~1 us); no `not in` in conds</small></td><td class=num>5</td><td class=num>5</td><td class=num>5</td><td class=num>5</td><td class=num>4</td><td class=num><b>54</b></td></tr><tr class=''><td><b>5 · Run the status as a robot_bt tree</b><br><small>one engine for everything</small><br><small class=against>against: a tree re-decides each tick and has no &#x27;mode&#x27;; the one-step memory becomes a blackboard flag</small></td><td class=num>4</td><td class=num>3</td><td class=num>3</td><td class=num>3</td><td class=num>4</td><td class=num><b>37</b></td></tr></table>
+<p><b>Picked: 4.</b> SCXML is the W3C standard for statecharts — what BehaviorTree.CPP's XML is to trees.
+<a href="https://github.com/fgmacedo/python-statemachine">python-statemachine</a> 3.2 (MIT, zero dependencies,
+W3C-suite tested) loads it with a safe expression evaluator. Our part is ~200 lines: refuse anything that does more
+than choose a state, step from the state string the component already keeps, memoize, check, draw. Full reasoning:
+<code>robot_state_machine/docs/peps/0002-…</code>.</p>
+
+<h2>The cell's machine, drawn from the file</h2>
+<p>Every row sits on the parent state <code>cell</code>, so it applies from any status, and SCXML takes the first enabled
+row in document order — the numbers are that priority. Row 5 only fires from <code>offline</code>.</p>
+<div class=diagram><svg width="759pt" height="376pt"
+ viewBox="0.00 0.00 759.00 376.49" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 372.49)">
+<title>G</title>
+<!-- any -->
+<g id="node1" class="node">
+<title>any</title>
+<polygon fill="#fff7e0" stroke="#c49a2c" points="127,-169.49 0,-169.49 0,-131.49 133,-131.49 133,-163.49 127,-169.49"/>
+<polyline fill="none" stroke="#c49a2c" points="127,-169.49 127,-163.49 "/>
+<polyline fill="none" stroke="#c49a2c" points="133,-163.49 127,-163.49 "/>
+<text text-anchor="middle" x="66.5" y="-154.29" font-family="Helvetica,sans-Serif" font-size="14.00">any status</text>
+<text text-anchor="middle" x="66.5" y="-139.29" font-family="Helvetica,sans-Serif" font-size="14.00">(rows on &lt;cell&gt;)</text>
+</g>
+<!-- initialization -->
+<g id="node2" class="node">
+<title>initialization</title>
+<path fill="#eef3fb" stroke="#5b7db8" d="M739,-236.49C739,-236.49 663,-236.49 663,-236.49 657,-236.49 651,-230.49 651,-224.49 651,-224.49 651,-212.49 651,-212.49 651,-206.49 657,-200.49 663,-200.49 663,-200.49 739,-200.49 739,-200.49 745,-200.49 751,-206.49 751,-212.49 751,-212.49 751,-224.49 751,-224.49 751,-230.49 745,-236.49 739,-236.49"/>
+<text text-anchor="middle" x="701" y="-214.79" font-family="Helvetica,sans-Serif" font-size="14.00">initialization</text>
+</g>
+<!-- any&#45;&gt;initialization -->
+<g id="edge4" class="edge">
+<title>any&#45;&gt;initialization</title>
+<path fill="none" stroke="black" d="M72.74,-169.77C82.36,-200.88 106.09,-261.22 151,-286.49 337.71,-391.52 435.84,-370.27 633,-286.49 653.21,-277.9 670.44,-259.99 682.37,-244.71"/>
+<polygon fill="black" stroke="black" points="685.27,-246.68 688.43,-236.57 679.65,-242.5 685.27,-246.68"/>
+<text text-anchor="middle" x="452" y="-360.49" font-family="Helvetica,sans-Serif" font-size="10.00">#3 &#160;driver_status == &#39;initialization&#39;</text>
+</g>
+<!-- any&#45;&gt;initialization -->
+<g id="edge10" class="edge">
+<title>any&#45;&gt;initialization</title>
+<path fill="none" stroke="black" d="M82.09,-169.55C97.16,-187.67 122.46,-213.95 151,-226.49 315.91,-298.93 536.48,-260.07 640.69,-234.75"/>
+<polygon fill="black" stroke="black" points="641.85,-238.07 650.71,-232.27 640.16,-231.28 641.85,-238.07"/>
+<text text-anchor="middle" x="452" y="-270.49" font-family="Helvetica,sans-Serif" font-size="10.00">#9 &#160;diagnostics_level == &#39;unknown&#39;</text>
+</g>
+<!-- operational -->
+<g id="node3" class="node">
+<title>operational</title>
+<path fill="#e3f5e6" stroke="#5b7db8" d="M487.5,-236.49C487.5,-236.49 416.5,-236.49 416.5,-236.49 410.5,-236.49 404.5,-230.49 404.5,-224.49 404.5,-224.49 404.5,-212.49 404.5,-212.49 404.5,-206.49 410.5,-200.49 416.5,-200.49 416.5,-200.49 487.5,-200.49 487.5,-200.49 493.5,-200.49 499.5,-206.49 499.5,-212.49 499.5,-212.49 499.5,-224.49 499.5,-224.49 499.5,-230.49 493.5,-236.49 487.5,-236.49"/>
+<text text-anchor="middle" x="452" y="-214.79" font-family="Helvetica,sans-Serif" font-size="14.00">operational</text>
+</g>
+<!-- any&#45;&gt;operational -->
+<g id="edge11" class="edge">
+<title>any&#45;&gt;operational</title>
+<path fill="none" stroke="black" d="M111.05,-169.5C123.73,-174.4 137.74,-179.21 151,-182.49 234.15,-203.08 333.29,-212.05 394.19,-215.84"/>
+<polygon fill="black" stroke="black" points="394.17,-219.35 404.36,-216.45 394.59,-212.36 394.17,-219.35"/>
+<text text-anchor="middle" x="248" y="-214.49" font-family="Helvetica,sans-Serif" font-size="10.00">#10 &#160;otherwise</text>
+</g>
+<!-- maintenance -->
+<g id="node4" class="node">
+<title>maintenance</title>
+<path fill="#f1ebfa" stroke="#5b7db8" d="M493.5,-182.49C493.5,-182.49 410.5,-182.49 410.5,-182.49 404.5,-182.49 398.5,-176.49 398.5,-170.49 398.5,-170.49 398.5,-158.49 398.5,-158.49 398.5,-152.49 404.5,-146.49 410.5,-146.49 410.5,-146.49 493.5,-146.49 493.5,-146.49 499.5,-146.49 505.5,-152.49 505.5,-158.49 505.5,-158.49 505.5,-170.49 505.5,-170.49 505.5,-176.49 499.5,-182.49 493.5,-182.49"/>
+<text text-anchor="middle" x="452" y="-160.79" font-family="Helvetica,sans-Serif" font-size="14.00">maintenance</text>
+</g>
+<!-- any&#45;&gt;maintenance -->
+<g id="edge8" class="edge">
+<title>any&#45;&gt;maintenance</title>
+<path fill="none" stroke="black" d="M133.04,-160.77C139.1,-161.46 145.16,-162.05 151,-162.49 232.75,-168.61 327.38,-167.96 388.15,-166.55"/>
+<polygon fill="black" stroke="black" points="388.43,-170.04 398.34,-166.3 388.26,-163.05 388.43,-170.04"/>
+<text text-anchor="middle" x="248" y="-170.49" font-family="Helvetica,sans-Serif" font-size="10.00">#7 &#160;not control_enabled</text>
+</g>
+<!-- any&#45;&gt;maintenance -->
+<g id="edge9" class="edge">
+<title>any&#45;&gt;maintenance</title>
+<path fill="none" stroke="black" d="M133.14,-149.63C139.18,-149.57 145.2,-149.52 151,-149.49 237.22,-148.97 258.99,-143.43 345,-149.49 359.02,-150.48 374.01,-152.19 388.18,-154.11"/>
+<polygon fill="black" stroke="black" points="387.93,-157.61 398.32,-155.54 388.9,-150.68 387.93,-157.61"/>
+<text text-anchor="middle" x="248" y="-152.49" font-family="Helvetica,sans-Serif" font-size="10.00">#8 &#160;driver_status == &#39;maintenance&#39;</text>
+</g>
+<!-- software_update -->
+<g id="node5" class="node">
+<title>software_update</title>
+<path fill="#eef3fb" stroke="#5b7db8" d="M505.5,-128.49C505.5,-128.49 398.5,-128.49 398.5,-128.49 392.5,-128.49 386.5,-122.49 386.5,-116.49 386.5,-116.49 386.5,-104.49 386.5,-104.49 386.5,-98.49 392.5,-92.49 398.5,-92.49 398.5,-92.49 505.5,-92.49 505.5,-92.49 511.5,-92.49 517.5,-98.49 517.5,-104.49 517.5,-104.49 517.5,-116.49 517.5,-116.49 517.5,-122.49 511.5,-128.49 505.5,-128.49"/>
+<text text-anchor="middle" x="452" y="-106.79" font-family="Helvetica,sans-Serif" font-size="14.00">software_update</text>
+</g>
+<!-- any&#45;&gt;software_update -->
+<g id="edge5" class="edge">
+<title>any&#45;&gt;software_update</title>
+<path fill="none" stroke="black" d="M133.44,-135.39C139.36,-134.3 145.28,-133.31 151,-132.49 227.23,-121.53 315.18,-115.9 376.06,-113.09"/>
+<polygon fill="black" stroke="black" points="376.51,-116.57 386.35,-112.63 376.2,-109.58 376.51,-116.57"/>
+<text text-anchor="middle" x="248" y="-135.49" font-family="Helvetica,sans-Serif" font-size="10.00">#4 &#160;driver_status == &#39;software_update&#39;</text>
+</g>
+<!-- offline -->
+<g id="node6" class="node">
+<title>offline</title>
+<path fill="#fbe4e4" stroke="#5b7db8" d="M469.5,-74.49C469.5,-74.49 434.5,-74.49 434.5,-74.49 428.5,-74.49 422.5,-68.49 422.5,-62.49 422.5,-62.49 422.5,-50.49 422.5,-50.49 422.5,-44.49 428.5,-38.49 434.5,-38.49 434.5,-38.49 469.5,-38.49 469.5,-38.49 475.5,-38.49 481.5,-44.49 481.5,-50.49 481.5,-50.49 481.5,-62.49 481.5,-62.49 481.5,-68.49 475.5,-74.49 469.5,-74.49"/>
+<text text-anchor="middle" x="452" y="-52.79" font-family="Helvetica,sans-Serif" font-size="14.00">offline</text>
+</g>
+<!-- any&#45;&gt;offline -->
+<g id="edge2" class="edge">
+<title>any&#45;&gt;offline</title>
+<path fill="none" stroke="black" d="M93.24,-131.44C109.1,-120.65 130.31,-107.87 151,-100.49 240.85,-68.44 353.83,-59.72 412.16,-57.36"/>
+<polygon fill="black" stroke="black" points="412.53,-60.84 422.4,-56.98 412.28,-53.85 412.53,-60.84"/>
+<text text-anchor="middle" x="248" y="-103.49" font-family="Helvetica,sans-Serif" font-size="10.00">#1 &#160;not driver_answered</text>
+</g>
+<!-- any&#45;&gt;offline -->
+<g id="edge3" class="edge">
+<title>any&#45;&gt;offline</title>
+<path fill="none" stroke="black" d="M76.37,-131.28C88.97,-106.59 114.63,-64.82 151,-47.49 196.08,-26 341.81,-41.73 412.22,-51"/>
+<polygon fill="black" stroke="black" points="412.07,-54.51 422.44,-52.37 413,-47.57 412.07,-54.51"/>
+<text text-anchor="middle" x="248" y="-50.49" font-family="Helvetica,sans-Serif" font-size="10.00">#2 &#160;driver_status == &#39;offline&#39;</text>
+</g>
+<!-- any&#45;&gt;offline -->
+<g id="edge6" class="edge">
+<title>any&#45;&gt;offline</title>
+<path fill="none" stroke="black" d="M73.41,-131.33C83.72,-101.69 108.07,-45.74 151,-22.49 226.82,18.58 260.26,-6.59 345,-22.49 353.44,-24.07 354.89,-26.67 363,-29.49 379.1,-35.08 397.06,-40.7 412.53,-45.35"/>
+<polygon fill="black" stroke="black" points="411.71,-48.76 422.29,-48.26 413.71,-42.05 411.71,-48.76"/>
+<text text-anchor="middle" x="248" y="-25.49" font-family="Helvetica,sans-Serif" font-size="10.00">#5 &#160;error</text>
+</g>
+<!-- offline&#45;&gt;initialization -->
+<g id="edge7" class="edge">
+<title>offline&#45;&gt;initialization</title>
+<path fill="none" stroke="black" d="M481.51,-62.13C499.33,-66.39 522.36,-73.28 541,-83.49 594.65,-112.86 646.72,-162.24 675.94,-192.44"/>
+<polygon fill="black" stroke="black" points="673.77,-195.24 683.21,-200.05 678.84,-190.4 673.77,-195.24"/>
+<text text-anchor="middle" x="596" y="-153.49" font-family="Helvetica,sans-Serif" font-size="10.00">#6 &#160;In(&#39;offline&#39;)</text>
+</g>
+<!-- start -->
+<g id="node7" class="node">
+<title>start</title>
+<ellipse fill="#eef3fb" stroke="#5b7db8" cx="452" cy="-18.49" rx="1.8" ry="1.8"/>
+</g>
+<!-- start&#45;&gt;initialization -->
+<g id="edge1" class="edge">
+<title>start&#45;&gt;initialization</title>
+<path fill="none" stroke="black" d="M453.89,-18.47C460.82,-18.38 506.45,-18.22 541,-29.49 585.45,-43.98 600.85,-46.55 633,-80.49 663.15,-112.31 682.22,-160.26 692,-190.44"/>
+<polygon fill="black" stroke="black" points="688.77,-191.82 695.08,-200.32 695.45,-189.73 688.77,-191.82"/>
+<text text-anchor="middle" x="596" y="-83.49" font-family="Helvetica,sans-Serif" font-size="10.00">start</text>
+</g>
+</g>
+</svg>
+</div>
+
+<h2>The file a component drops into its cell</h2>
+<p><code>robot_components/src/robot_components/machines/part_status.scxml</code> — each row keeps its WHY beside it.</p>
+<pre class=hl><span class="cp">&lt;?xml version="1.0" encoding="UTF-8"?&gt;</span>
+<span class="cm">&lt;!--</span>
+<span class="cm">  The cell's State Machine: the core's error, the diagnostics and `control` in, `status` (robot_msgs std.MODES) out.</span>
+<span class="cm">  Stepped by robot_state_machine (Machine.step) once per component step, on the event `tick`; the state IS the status.</span>
+
+<span class="cm">  Zach's Sep 4 component drawing ("Comopnent is the cell of the system", vault `Projects/bbox-ui/Components/DP -</span>
+<span class="cm">  Component.md`): a State Machine box fed by Error, diagnostics() and `(Bool) control`, whose one output is `status`.</span>
+<span class="cm">  WHY readiness only, and why these rows: docs/peps/0003-the-cell-s-status-is-a-pure-state.md. The machine as a file:</span>
+<span class="cm">  docs/peps/0004 (robot_state_machine).</span>
+
+<span class="cm">  How to read it: every row sits on the parent state `cell`, so it applies from any status, and SCXML takes the FIRST</span>
+<span class="cm">  enabled row in document order - the same first-match table status.py held as code before 2026-12-10.</span>
+<span class="cm">--&gt;</span>
+<span class="nt">&lt;scxml</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"http://www.w3.org/2005/07/scxml"</span><span class="w"> </span><span class="na">version=</span><span class="s">"1.0"</span><span class="w"> </span><span class="na">datamodel=</span><span class="s">"python"</span><span class="w"> </span><span class="na">name=</span><span class="s">"PartStatus"</span><span class="w"> </span><span class="na">initial=</span><span class="s">"cell"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;datamodel&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- the inputs, with their value before the first step --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;data</span><span class="w"> </span><span class="na">id=</span><span class="s">"driver_answered"</span><span class="w"> </span><span class="na">expr=</span><span class="s">"False"</span><span class="nt">/&gt;</span><span class="w">      </span><span class="cm">&lt;!-- the driver's status() returned one of std.MODES --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;data</span><span class="w"> </span><span class="na">id=</span><span class="s">"driver_status"</span><span class="w"> </span><span class="na">expr=</span><span class="s">"'offline'"</span><span class="nt">/&gt;</span><span class="w">     </span><span class="cm">&lt;!-- what it returned (ignored unless driver_answered) --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;data</span><span class="w"> </span><span class="na">id=</span><span class="s">"error"</span><span class="w"> </span><span class="na">expr=</span><span class="s">"False"</span><span class="nt">/&gt;</span><span class="w">                 </span><span class="cm">&lt;!-- the core raised this step (a part: its driver's read()) --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;data</span><span class="w"> </span><span class="na">id=</span><span class="s">"diagnostics_level"</span><span class="w"> </span><span class="na">expr=</span><span class="s">"'unknown'"</span><span class="nt">/&gt;</span><span class="w"> </span><span class="cm">&lt;!-- the newest DiagnosticRecord's level --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;data</span><span class="w"> </span><span class="na">id=</span><span class="s">"control_enabled"</span><span class="w"> </span><span class="na">expr=</span><span class="s">"True"</span><span class="nt">/&gt;</span><span class="w">        </span><span class="cm">&lt;!-- the `control` input, as held --&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/datamodel&gt;</span>
+<span class="w">  </span><span class="nt">&lt;state</span><span class="w"> </span><span class="na">id=</span><span class="s">"cell"</span><span class="w"> </span><span class="na">initial=</span><span class="s">"initialization"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 1. WHY: a status() that raises was `offline` before this table existed (kept); a string outside std.MODES is</span>
+<span class="cm">            never published, because DiagnosticRecord.mode refuses it and the record carries this status. --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"not driver_answered"</span><span class="w"> </span><span class="na">target=</span><span class="s">"offline"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 2. WHY: the driver is the authority on whether its device answers. --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"driver_status == 'offline'"</span><span class="w"> </span><span class="na">target=</span><span class="s">"offline"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 3. WHY: booting and flashing firmware are the driver's own lifecycle phases; reads may fail and control cannot</span>
+<span class="cm">            make it ready meanwhile, so neither an error nor a disable hides what it is doing (DroneCAN's modes). --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"driver_status == 'initialization'"</span><span class="w"> </span><span class="na">target=</span><span class="s">"initialization"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"driver_status == 'software_update'"</span><span class="w"> </span><span class="na">target=</span><span class="s">"software_update"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 4. WHY: the core raised (bus gone): it produced nothing this step, so to the rest of the system it is as good</span>
+<span class="cm">            as unreachable. Unreachable outranks disabled: a disabled part that stopped answering must look offline. --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"error"</span><span class="w"> </span><span class="na">target=</span><span class="s">"offline"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 5. WHY: coming back from offline is a restart from the system's view; DroneCAN enters INITIALIZATION right</span>
+<span class="cm">            after start-up, so one clean step there tells consumers it is back before it says operational. --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"In('offline')"</span><span class="w"> </span><span class="na">target=</span><span class="s">"initialization"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 6. WHY: std.MODES has no "disabled"; MAINTENANCE is DroneCAN's "not doing its job on purpose", which is what a</span>
+<span class="cm">            deliberately disabled component is. Its reads and diagnostics keep running. --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"not control_enabled"</span><span class="w"> </span><span class="na">target=</span><span class="s">"maintenance"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 7. WHY: the driver says it is being worked on (a calibration utility running). --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"driver_status == 'maintenance'"</span><span class="w"> </span><span class="na">target=</span><span class="s">"maintenance"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 8. WHY: robot_msgs LEVELS: "a record nobody evaluated is never green"; until the first diagnostics evaluation</span>
+<span class="cm">            the component has not shown it works. --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">cond=</span><span class="s">"diagnostics_level == 'unknown'"</span><span class="w"> </span><span class="na">target=</span><span class="s">"initialization"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="cm">&lt;!-- 9. WHY warn and error stay operational: robot_msgs MODES are "Readiness, not severity". The severity is the</span>
+<span class="cm">            DiagnosticRecord's level, published beside this status; folding it in here would hide which is wrong. --&gt;</span>
+<span class="w">    </span><span class="nt">&lt;transition</span><span class="w"> </span><span class="na">event=</span><span class="s">"tick"</span><span class="w"> </span><span class="na">target=</span><span class="s">"operational"</span><span class="nt">/&gt;</span>
+
+<span class="w">    </span><span class="nt">&lt;state</span><span class="w"> </span><span class="na">id=</span><span class="s">"initialization"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;state</span><span class="w"> </span><span class="na">id=</span><span class="s">"operational"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;state</span><span class="w"> </span><span class="na">id=</span><span class="s">"maintenance"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;state</span><span class="w"> </span><span class="na">id=</span><span class="s">"software_update"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;state</span><span class="w"> </span><span class="na">id=</span><span class="s">"offline"</span><span class="nt">/&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/state&gt;</span>
+<span class="nt">&lt;/scxml&gt;</span>
+</pre>
+
+<h2>Running it: one part's life, through the real <code>status.transition</code></h2>
+<table class=trace><tr><th>What happens</th><th>Inputs that changed</th><th>Status before</th><th>Status after</th></tr><tr><td>power on, driver still booting</td><td><code>driver_status=&#x27;initialization&#x27;, diagnostics_level=&#x27;unknown&#x27;</code></td><td><code>—</code></td><td><b class='st initialization'>initialization</b></td></tr><tr><td>driver up, no diagnostics evaluated yet</td><td><code>driver_status=&#x27;operational&#x27;, diagnostics_level=&#x27;unknown&#x27;</code></td><td><code>initialization</code></td><td><b class='st initialization'>initialization</b></td></tr><tr><td>first diagnostics record: ok</td><td><code>driver_status=&#x27;operational&#x27;, diagnostics_level=&#x27;ok&#x27;</code></td><td><code>initialization</code></td><td><b class='st operational'>operational</b></td></tr><tr><td>motor hot: level warn (readiness unchanged)</td><td><code>driver_status=&#x27;operational&#x27;, diagnostics_level=&#x27;warn&#x27;</code></td><td><code>operational</code></td><td><b class='st operational'>operational</b></td></tr><tr><td>control input set False</td><td><code>driver_status=&#x27;operational&#x27;, diagnostics_level=&#x27;ok&#x27;, control_enabled=False</code></td><td><code>operational</code></td><td><b class='st maintenance'>maintenance</b></td></tr><tr><td>control back on, then the bus drops (read raises)</td><td><code>driver_status=&#x27;operational&#x27;, diagnostics_level=&#x27;ok&#x27;, error=True</code></td><td><code>maintenance</code></td><td><b class='st offline'>offline</b></td></tr><tr><td>bus back: one clean step</td><td><code>driver_status=&#x27;operational&#x27;, diagnostics_level=&#x27;ok&#x27;</code></td><td><code>offline</code></td><td><b class='st initialization'>initialization</b></td></tr><tr><td>next step</td><td><code>driver_status=&#x27;operational&#x27;, diagnostics_level=&#x27;ok&#x27;</code></td><td><code>initialization</code></td><td><b class='st operational'>operational</b></td></tr><tr><td>driver&#x27;s status() returns &#x27;banana&#x27;</td><td><code>driver_status=&#x27;banana&#x27;, diagnostics_level=&#x27;ok&#x27;</code></td><td><code>operational</code></td><td><b class='st offline'>offline</b></td></tr><tr><td>firmware flash started</td><td><code>driver_status=&#x27;software_update&#x27;, diagnostics_level=&#x27;ok&#x27;, error=True</code></td><td><code>offline</code></td><td><b class='st software_update'>software_update</b></td></tr></table>
+
+<h2>API</h2>
+<pre>from robot_state_machine import load_machine
+
+machine = load_machine("part_status.scxml")      # refuses assign/script/send/raise/log/invoke/onentry/onexit, parallel, history
+machine.step(state, inputs, event="tick")         # -> next state; pure, memoized
+machine.states, machine.inputs, machine.transitions   # plain data for a viewer
+machine.check()                                   # unreachable states, conds reading undeclared inputs
+machine.to_mermaid()                              # stateDiagram-v2
+
+# in a component (robot_components.status):
+transition(previous, error=, diagnostics_level=, control_enabled=, driver_status=, machine=PART_STATUS)</pre>
+
+<h2>Proof</h2>
+<pre>$ pytest  # robot_state_machine
+16 passed in 0.09s
+
+$ pytest  # robot_components
+87 passed in 16.10s
+
+$ pytest -v tests/test_status_machine.py  # robot_components
+tests/test_status_machine.py::test_the_machine_is_the_table_on_every_input PASSED [ 50%]
+tests/test_status_machine.py::test_the_machine_states_are_robot_msgs_modes PASSED [100%]
+============================== 2 passed in 0.40s ===============================</pre>
+
+<h2>Decision surface</h2>
+<ul>
+<li><b>Done and proved:</b> package + 16 tests; robot_components steps the file (87 tests green, incl. the exhaustive
+840-combination check against the PEP 0003 code frozen verbatim as the ruler); bam_ws.repos lists it
+(<code>origin/workspace</code>).</li>
+<li><b>Decided for you:</b> the name <code>robot_state_machine</code> (not <code>robot_sm</code>, readable names rule);
+GitHub repo <b>private</b> like robot_components — undo: <code>gh repo edit zacharyyamaoka/robot_state_machine --visibility public</code>;
+robot_components now depends on it — undo: <code>git -C ~/robot_components revert 00f2ad3</code>.</li>
+<li><b>Left, next:</b> the peer lane <code>~/robot_components-dx</code> (branch <code>dx-swap</code>, diagnostics swap) also
+edits <code>pyproject.toml</code>, <code>uv.lock</code> and <code>tests/test_import_direction.py</code> — it will need a
+small merge (add <code>robot_state_machine</code> to the allowed imports beside <code>robot_diagnostics</code>).
+A live viewer of a running machine (highlight the current state) belongs in robot_bt's studio when you want it.</li>
+<li><b>Deliberately not done:</b> per-type machines (servo vs camera) — one machine fits all parts today, and
+<code>transition(..., machine=)</code> is the hook when one differs; ROS 2 lifecycle (proposal 3) as a second
+bring-up machine — not asked.</li>
+</ul>
+</body></html>
