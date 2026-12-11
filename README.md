@@ -10,7 +10,7 @@ below verbatim (pymdownx.snippets), so they are written once. Headings are the p
 
 The state-machine tool, the sibling of robot_bt: it loads, steps, checks and draws W3C SCXML state machines on the stock python-statemachine engine. It holds no robot's machines; each component ships its own (robot_components' part status is the first).
 
-📖 **[Docs](https://zacharyyamaoka.github.io/robot-state-machine/)** · [Gallery](https://zacharyyamaoka.github.io/robot-state-machine/gallery/) · [Contract](https://zacharyyamaoka.github.io/robot-state-machine/explanation/contract/) · [Decisions](https://zacharyyamaoka.github.io/robot-state-machine/peps/)
+📖 **[Docs](https://zacharyyamaoka.github.io/robot_state_machine/)** · [Gallery](https://zacharyyamaoka.github.io/robot_state_machine/gallery/) · [Contract](https://zacharyyamaoka.github.io/robot_state_machine/explanation/contract/) · [Decisions](https://zacharyyamaoka.github.io/robot_state_machine/peps/)
 <!-- --8<-- [end:overview] -->
 
 ## Install
@@ -73,16 +73,16 @@ stepped on `tick` once per component step.
 <!-- --8<-- [start:docs-map] -->
 | | |
 |---|---|
-| [Tutorial](https://zacharyyamaoka.github.io/robot-state-machine/tutorial/) | learn it by doing, simple → complex (the gallery, in order) |
-| [How-to](https://zacharyyamaoka.github.io/robot-state-machine/how-to/) | recipes for one goal each |
-| [Reference](https://zacharyyamaoka.github.io/robot-state-machine/reference/) | the API, generated from the code |
-| [Explanation](https://zacharyyamaoka.github.io/robot-state-machine/explanation/) | why: the [contract](https://zacharyyamaoka.github.io/robot-state-machine/explanation/contract/), the [decisions](https://zacharyyamaoka.github.io/robot-state-machine/peps/) |
+| [Tutorial](https://zacharyyamaoka.github.io/robot_state_machine/tutorial/) | learn it by doing, simple → complex (the gallery, in order) |
+| [How-to](https://zacharyyamaoka.github.io/robot_state_machine/how-to/) | recipes for one goal each |
+| [Reference](https://zacharyyamaoka.github.io/robot_state_machine/reference/) | the API, generated from the code |
+| [Explanation](https://zacharyyamaoka.github.io/robot_state_machine/explanation/) | why: the [contract](https://zacharyyamaoka.github.io/robot_state_machine/explanation/contract/), the [decisions](https://zacharyyamaoka.github.io/robot_state_machine/peps/) |
 <!-- --8<-- [end:docs-map] -->
 
 ## Decisions
 
 One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all of them on the
-[docs site](https://zacharyyamaoka.github.io/robot-state-machine/peps/)).
+[docs site](https://zacharyyamaoka.github.io/robot_state_machine/peps/)).
 
 <!-- package-graph:decisions — generated from docs/peps frontmatter by tools/package_graph.py -->
 - [0002 · A state machine is a W3C SCXML file, run by the stock python-statemachine engine, stepped as a pure memoized function](docs/peps/0002-a-stock-scxml-engine-stepped-as-a-pure-function.md) — accepted, 2026-12-10
@@ -105,7 +105,7 @@ One record per real decision, in [`docs/peps/`](docs/peps/) (newest first; all o
 <!-- package-graph:used-by — generated from the other packages' built_on by tools/package_graph.py; never hand-edit -->
 | Project | Uses it for |
 |---|---|
-| [robot-components](https://robot-components.zacharyyamaoka.com/) | stepping the cell's status machine (machines/part_status.scxml) |
+| [robot-components](https://zacharyyamaoka.github.io/robot_components/) | stepping the cell's status machine (machines/part_status.scxml) |
 <!-- /package-graph:used-by -->
 <!-- --8<-- [end:used-by] -->
 
