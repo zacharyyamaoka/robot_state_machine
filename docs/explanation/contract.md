@@ -1,10 +1,50 @@
 # Contract
 
 What goes in, what comes out, and what it refuses. Anything a caller may rely on is written here; anything not
-written here may change.
+written here may change. (Every line is checked by `tests/test_machine.py`.)
 
 ## In
 
+- **A machine:** `load_machine(source)`, where `source` is a path to an SCXML file, or the document itself as a string
+  that starts with `<`. The file must be W3C SCXML with `datamodel="python"`.
+- **Inputs:** every `<data id="x" expr="..."/>` is an input called `x`; `expr` must be a Python literal (a number, a
+  string, `True`/`False`/`None`). It is the default used when a caller leaves the input out.
+- **A step:** `step(state, inputs=None, *, event="tick")`. `state` is a leaf state name, or `None`/`""` for the
+  machine's initial state. `inputs` is a mapping of input name to value. `event` names the row set to consider.
+- **Conditions** are a small safe language: input names, constants, `not` / `and` / `or`, comparisons and
+  `In('state')`. Anything else is for the component to compute and pass in as an input.
+
 ## Out
 
+- **`step`** returns the next state's name: always a **leaf** (never a box), always a string from `machine.states`.
+  Pure: the same `(state, event, inputs)` always gives the same answer. It is memoized per `Machine`.
+- **`explain(state, inputs, event=)`** returns the `Transition` the step takes, or `None` when no row is enabled.
+- **`box_of(state)`** returns the box directly below the one outer state, which is a component's status.
+- **`ancestors(state)`** returns the boxes a state sits in, outermost first.
+- **`edges(event=)`** returns every `(from, to)` move with the rows that cause it, found by running the engine over
+  `domain()`. Self-moves are left out. It raises `RuntimeError` if the engine and `explain` disagree on any combination.
+- **`check()`** returns a list of problem lines; empty means fine.
+- **`to_dot(style, event=, colors=, focus=)`** returns Graphviz text for `"rules"`, `"moves"` or `"boxes"`;
+  **`to_mermaid()`** returns a Mermaid `stateDiagram-v2`.
+- **Data on `Machine`:** `name`, `initial`, `states` (leaves, document order), `compound` (boxes), `inputs` (name to
+  default), `transitions` (rows in document order, each with `order`), `groups`, `parents`.
+
 ## Refuses (and says why)
+
+| Refused | When | How |
+|---|---|---|
+| Executable content: `assign`, `script`, `send`, `raise`, `log`, `invoke`, `onentry`, `onexit`, `cancel`, `foreach`, `if`, `donedata` (`IMPURE_TAGS`) | at load | `ValueError` naming the tag: a machine only chooses a state |
+| `<parallel>`, `<history>` (`UNSUPPORTED_TAGS`) | at load | `ValueError`: the state would be more than one leaf |
+| A root that is not `<scxml>` | at load | `ValueError` |
+| An input name the file does not declare | `step` | `KeyError`, listing the declared names |
+| A state name the machine does not have (including a box name) | `step` | `ValueError`, listing the states |
+| Too many input combinations to enumerate | `edges` | `ValueError` past `limit` (default 200 000): draw with `rules` or `boxes` instead |
+
+## What is *not* promised
+
+- **Rows with no `event`.** SCXML fires such an eventless row by itself after any event; `explain`, `edges` and the
+  drawings do not read it. Give every row an `event`.
+- **A bounded memo.** The memo keeps every distinct `(state, event, inputs)` it sees. Inputs that carry a raw
+  continuously-changing number defeat it and grow it (see [why pure](why-pure.md#the-memo)); pass decisions, not
+  measurements.
+- **The `Machine` fields starting with `_`** and the engine behind them.

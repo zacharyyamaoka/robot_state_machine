@@ -2,7 +2,7 @@
 # once it is out of beta and runs plugins (mkdocs-gallery). Tabs = the four kinds of docs (Diátaxis) + the gallery.
 site_name: robot-state-machine
 site_url: https://zacharyyamaoka.github.io/robot_state_machine/
-repo_url: https://github.com/zacharyyamaoka/robot-state-machine
+repo_url: https://github.com/zacharyyamaoka/robot_state_machine
 edit_uri: edit/main/docs/
 theme:
   name: material
@@ -16,14 +16,28 @@ theme:
       toggle: {icon: material/brightness-4, name: Light mode}
 nav:
   - Home: index.md
-  - Tutorial: tutorial/index.md
+  - Tutorial:
+      - tutorial/index.md
+      - 1. Write and step: tutorial/01-write-and-step.md
+      - 2. Nest states in boxes: tutorial/02-nest-states-in-boxes.md
+      - 3. Explain a step: tutorial/03-explain-a-step.md
+      - 4. Draw it: tutorial/04-draw-it.md
   - Gallery: gallery/
-  - How-to: how-to/index.md
+  - How-to:
+      - how-to/index.md
+      - Use a machine in a component: how-to/use-a-machine-in-a-component.md
+      - Add a type's own states: how-to/add-a-types-own-states.md
+      - Robot-level machine from part statuses: how-to/write-a-robot-level-machine.md
+      - Draw a machine: how-to/draw-a-machine.md
   - Reference: reference/index.md
   - Explanation:
       - explanation/index.md
       - Scope: explanation/scope.md
       - System: explanation/system.md
+      - Why SCXML and a stock engine: explanation/why-scxml.md
+      - Why step is pure: explanation/why-pure.md
+      - SCXML priority: explanation/scxml-priority.md
+      - The three drawings: explanation/the-three-drawings.md
       - Domain model: explanation/domain-model.md
       - Contract: explanation/contract.md
       - Decisions: peps/index.md

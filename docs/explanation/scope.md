@@ -8,7 +8,8 @@ down... most of the stuff should be in the documentation"); the docs home includ
 
 - Load an SCXML file, refuse what is not a pure machine (executable content, parallel regions, history), step it as
   `step(state, inputs, event) -> state` on the stock [python-statemachine](https://github.com/fgmacedo/python-statemachine)
-  engine (memoized: ~1 us a repeat step), check it (unreachable states, undeclared inputs) and draw it (Mermaid).
+  engine (memoized: ~1 us a repeat step), explain a step (which row), read its boxes (`box_of`), check it (unreachable
+  states, undeclared inputs) and draw it three ways (Graphviz `rules`, `moves`, `boxes`) or as Mermaid.
 
 **Out of scope, and where to look instead:**
 
