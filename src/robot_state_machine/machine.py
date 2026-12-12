@@ -168,11 +168,17 @@ class Machine:
                     return row
         return None
 
-    def domain(self) -> dict[str, tuple[Any, ...]]:
+    def domain(self, fixed: Mapping[str, Any] | None = None) -> dict[str, tuple[Any, ...]]:
         """For every input, a few values that between them reach every row: its default, each constant a cond compares
         it with, and for a number one step either side of each constant; for a string, one value no cond names.
 
-        WHY this is enough: conds compare an input with constants, so the answer can only change at those constants."""
+        WHY this is enough: conds compare an input with constants, so the answer can only change at those constants.
+
+        `fixed` pins chosen inputs to one value each (a drawing of one lifecycle phase, say); raises KeyError for a
+        name the machine does not declare."""
+        fixed = dict(fixed or {})
+        if set(fixed) - set(self.inputs):
+            raise KeyError(f"{self.name}: no input named {sorted(set(fixed) - set(self.inputs))}")
         constants: dict[str, set] = {name: set() for name in self.inputs}
         for row in self.transitions:
             for name, constant in _comparisons(row.cond):
@@ -192,10 +198,11 @@ class Machine:
                     values.append(constant)
             if isinstance(default, str) or any(isinstance(c, str) for c in constants[name]):
                 values.append("<other>")
-            domain[name] = tuple(dict.fromkeys(values))
+            domain[name] = (fixed[name],) if name in fixed else tuple(dict.fromkeys(values))
         return domain
 
-    def edges(self, *, event: str = "tick", limit: int = 200_000) -> dict[tuple[str, str], tuple[Transition, ...]]:
+    def edges(self, *, event: str = "tick", limit: int = 200_000,
+              fixed: Mapping[str, Any] | None = None) -> dict[tuple[str, str], tuple[Transition, ...]]:
         """Every (from, to) move the machine can make on `event`, with the rows that make it: every leaf stepped on
         every combination of `domain()` by the engine. Self-moves (staying put) are left out.
 
@@ -203,7 +210,7 @@ class Machine:
         combinations (a machine with many free inputs is drawn compact instead)."""
         import itertools
 
-        domain = self.domain()
+        domain = self.domain(fixed)
         names = list(domain)
         count = len(self.states)
         for values in domain.values():
@@ -254,7 +261,7 @@ class Machine:
         return chain[0] if chain else state
 
     def to_dot(self, style: str = "rules", *, event: str = "tick", colors: Mapping[str, str] | None = None,
-               focus: str | None = None) -> str:
+               focus: str | None = None, fixed: Mapping[str, Any] | None = None) -> str:
         """Graphviz DOT source of the machine, in one of three drawings of the same machine:
 
         - `"rules"`: the file as written. A compound state is a box around its states. A row written on a compound
@@ -267,14 +274,16 @@ class Machine:
         - `"boxes"`: the moves between the boxes (`box_of`: a part's five std.MODES), each arrow listing the rows
           that can take it. The status-level picture: what a consumer of `status` can see happen.
 
-        `colors` maps a state (leaf or compound) to a fill colour; a compound state's box takes a paler shade."""
+        `colors` maps a state (leaf or compound) to a fill colour; a compound state's box takes a paler shade.
+        `fixed` pins inputs for the "moves" and "boxes" drawings (see `domain`): only moves possible with them held."""
         if style not in ("rules", "moves", "boxes"):
             raise ValueError(f"style must be 'rules', 'moves' or 'boxes', not {style!r}")
         if style == "boxes":
-            return self._boxes_dot(event=event, colors=colors or {})
+            return self._boxes_dot(event=event, colors=colors or {}, fixed=fixed)
         colors = dict(colors or {})
         owners = {row.source for row in self.transitions if row.event == event and row.source in self.groups}
-        out = ['digraph machine {', '  rankdir=LR; bgcolor="transparent"; compound=true;',
+        out = ['digraph machine {', '  rankdir=LR; bgcolor="transparent"; compound=true;' + (" newrank=true;" if style == "moves" else ""),
+               # WHY newrank: with ~100 arrows between nodes in nested boxes, the default ranking makes dot give up ("lost edge")
                '  node [shape=box style="rounded,filled" fontname="Helvetica" fontsize=12 fillcolor="#eef3fb" '
                'color="#5b7db8"];', '  edge [fontname="Helvetica" fontsize=9 color="#555555"];',
                f'  "::start" [shape=point width=0.12]; "::start" -> "{self.initial}";']
@@ -312,7 +321,7 @@ class Machine:
             return inner, f"cluster_{state}"
 
         if style == "moves":
-            for (source, target), rows in self.edges(event=event).items():
+            for (source, target), rows in self.edges(event=event, fixed=fixed).items():
                 if focus is not None and source != focus:
                     continue
                 label = "\\l".join(_dot(_label(row)) for row in rows) + "\\l"
@@ -337,10 +346,10 @@ class Machine:
         out.append("}")
         return "\n".join(out)
 
-    def _boxes_dot(self, *, event: str, colors: Mapping[str, str]) -> str:
+    def _boxes_dot(self, *, event: str, colors: Mapping[str, str], fixed: Mapping[str, Any] | None = None) -> str:
         boxes = list(dict.fromkeys(self.box_of(leaf) for leaf in self.states))
         moves: dict[tuple[str, str], dict[int, Transition]] = {}
-        for (source, target), rows in self.edges(event=event).items():
+        for (source, target), rows in self.edges(event=event, fixed=fixed).items():
             a, b = self.box_of(source), self.box_of(target)
             if a != b:
                 moves.setdefault((a, b), {}).update({row.order: row for row in rows})

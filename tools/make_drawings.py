@@ -19,12 +19,16 @@ OUT = Path(__file__).resolve().parent.parent / "docs" / "assets" / "drawings"
 COLOURS = {"initialization": "#fde8b0", "operational": "#bfe5c0", "maintenance": "#c9d6f2",
            "software_update": "#e3d0f0", "offline": "#f4c1c1"}
 
+# WHY pinned: every part machine reads like_keras' lifecycle first (5 values); the moves and boxes drawings show the
+# running part (lifecycle 'active'), or the graph grows ~5x and dot runs out of memory. The lifecycle rows are in *-rules.
+ACTIVE = {"lifecycle": "active"}
+
 # (machine file, drawing name, to_dot arguments)
 DRAWINGS = [
     ("servo.scxml", "servo-rules", {"style": "rules"}),
-    ("servo.scxml", "servo-moves", {"style": "moves"}),
-    ("servo.scxml", "servo-moves-focus-ready", {"style": "moves", "focus": "ready"}),
-    ("servo.scxml", "servo-boxes", {"style": "boxes"}),
+    ("servo.scxml", "servo-moves", {"style": "moves", "fixed": ACTIVE}),
+    ("servo.scxml", "servo-moves-focus-ready", {"style": "moves", "focus": "ready", "fixed": ACTIVE}),
+    ("servo.scxml", "servo-boxes", {"style": "boxes", "fixed": ACTIVE}),
     ("robot.scxml", "robot-rules", {"style": "rules"}),
     ("robot.scxml", "robot-boxes", {"style": "boxes"}),
 ]

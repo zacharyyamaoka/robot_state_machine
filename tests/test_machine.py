@@ -184,3 +184,16 @@ def test_mermaid_nests_boxes():
     assert text.count("        unlit") == 0 or text.count("unlit\n") >= 1
     lines = text.splitlines()
     assert lines.index("    state lamp {") < next(i for i, l in enumerate(lines) if l.strip() == "state working {")
+
+
+def test_a_drawing_can_hold_an_input_fixed():
+    """WHY: robot_components' lifecycle input would multiply the moves graph 5x; a drawing pins it instead."""
+    lamp = load_machine(NESTED)
+    assert ("unlit", "brownout") in lamp.edges()
+    assert lamp.domain(fixed={"volts": 12.0})["volts"] == (12.0,)
+    pinned = lamp.edges(fixed={"volts": 12.0})
+    assert ("unlit", "brownout") not in pinned and ("unlit", "lit") in pinned
+    assert all(len(v) == 1 for k, v in lamp.domain(fixed={"volts": 12.0}).items() if k == "volts")
+    assert lamp.to_dot("moves", fixed={"volts": 12.0}) != lamp.to_dot("moves")
+    with pytest.raises(KeyError):
+        lamp.domain(fixed={"nope": 1})
