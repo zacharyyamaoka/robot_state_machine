@@ -94,3 +94,62 @@ def test_mermaid_draws_every_row():
     assert text.startswith("stateDiagram-v2")
     assert "closed --> open: #1 not locked and force > 5.0" in text
     assert "open --> closed: #2 otherwise" in text
+
+
+NESTED = """
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="python" name="Lamp" initial="lamp">
+  <datamodel><data id="power" expr="True"/><data id="on" expr="False"/><data id="volts" expr="12.0"/></datamodel>
+  <state id="lamp" initial="working">
+    <transition event="tick" cond="not power" target="dark"/>
+    <transition event="tick" cond="volts &lt; 10.5" target="brownout"/>
+    <transition event="tick" cond="In('broken') and power" target="lit"/>
+    <transition event="tick" cond="on" target="lit"/>
+    <transition event="tick" target="unlit"/>
+    <state id="working" initial="unlit"><state id="unlit"/><state id="lit"/></state>
+    <state id="broken" initial="dark"><state id="dark"/><state id="brownout"/></state>
+  </state>
+</scxml>"""
+
+
+def test_nested_states_their_boxes_and_ancestors():
+    lamp = load_machine(NESTED)
+    assert lamp.states == ("unlit", "lit", "dark", "brownout")
+    assert lamp.initial == "unlit"
+    assert lamp.ancestors("lit") == ("lamp", "working")
+    assert lamp.box_of("brownout") == "broken", "the box below the single top state"
+    assert lamp.step("unlit", {"on": True}) == "lit"
+    assert lamp.step("lit", {"power": False}) == "dark"
+
+
+def test_explain_names_the_row_the_engine_takes():
+    lamp = load_machine(NESTED)
+    row = lamp.explain("dark", {"power": True})
+    assert row.order == 3 and row.target == "lit", "In('broken') fires from inside the broken box"
+    assert lamp.explain("unlit", {"volts": 9.0}).order == 2
+    assert lamp.explain("unlit", {}).order == 5
+
+
+def test_edges_are_the_engine_on_every_input_combination():
+    lamp = load_machine(NESTED)
+    assert 9.0 < 10.5 < 12.0 and any(v < 10.5 for v in lamp.domain()["volts"]), "the domain straddles each constant"
+    edges = lamp.edges()
+    assert ("unlit", "lit") in edges and ("lit", "dark") in edges and ("brownout", "lit") in edges
+    assert ("unlit", "unlit") not in edges, "staying put is not a move"
+    assert [row.order for row in edges[("unlit", "brownout")]] == [2]
+
+
+@pytest.mark.parametrize("style", ["rules", "moves", "boxes"])
+def test_every_drawing_is_valid_dot(style):
+    import shutil
+    import subprocess
+
+    text = load_machine(NESTED).to_dot(style)
+    assert text.startswith("digraph")
+    if shutil.which("dot"):
+        subprocess.run(["dot", "-Tsvg"], input=text, text=True, capture_output=True, check=True)
+
+
+def test_rules_drawing_starts_an_in_row_at_its_box():
+    text = load_machine(NESTED).to_dot("rules")
+    assert '"any::lamp" -> "lit" [label="#3' not in text
+    assert 'ltail="cluster_broken"' in text

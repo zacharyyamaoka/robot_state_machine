@@ -16,8 +16,11 @@ suite. What this module adds is only the shape the cell needs:
 - **memoized**: because it is pure, the answer for (state, event, inputs) never changes, so it is computed by the
   engine once and then read from a dict. The engine costs ~300 us per step; a hit costs ~1 us, which is what a 50 Hz
   component tick wants.
-- **readable**: `states`, `inputs` and `transitions` (in document order, with their conds) are plain data for a viewer,
-  and `to_mermaid()` draws it.
+- **readable**: `states`, `inputs` and `transitions` (in document order, with their conds) are plain data for a viewer;
+  `explain` names the row a step takes; `to_dot` draws it three ways (the rules as written, every move, the moves
+  between boxes) and `to_mermaid` once.
+- **nested**: states may sit inside boxes (compound states). `box_of(state)` is the box below the top, which is how a
+  component turns a fine state (`faulted`) into a coarse status (`maintenance`).
 """
 
 from __future__ import annotations
@@ -68,7 +71,10 @@ class Machine:
     transitions: tuple[Transition, ...]
     groups: Mapping[str, tuple[str, ...]]
     """Each compound state -> the leaf states inside it (a transition written on it is taken from any of them)."""
+    parents: Mapping[str, str | None]
+    """Each state (leaf or compound) -> the compound state it sits in (None at the top)."""
     _chart: Any = field(repr=False, compare=False)
+    _initials: dict = field(default_factory=dict, repr=False, compare=False)
     _memo: dict = field(default_factory=dict, repr=False, compare=False)
 
     def step(self, state: str | None, inputs: Mapping[str, Any] | None = None, *, event: str = "tick") -> str:
@@ -76,12 +82,7 @@ class Machine:
 
         Inputs left out take their datamodel default; a name the machine does not declare raises (a typo would
         otherwise silently read the default forever)."""
-        values = dict(self.inputs)
-        if inputs:
-            unknown = set(inputs) - set(self.inputs)
-            if unknown:
-                raise KeyError(f"{self.name}: no input named {sorted(unknown)}; it declares {sorted(self.inputs)}")
-            values.update(inputs)
+        values = self._values(inputs)
         start = state or self.initial
         if start not in self.states:
             raise ValueError(f"{self.name}: {start!r} is not one of its states {list(self.states)}")
@@ -128,6 +129,228 @@ class Machine:
                                     f"which the datamodel does not declare")
         return problems
 
+    def ancestors(self, state: str) -> tuple[str, ...]:
+        """The compound states `state` sits in, outermost first (empty for a top-level state).
+
+        A component uses it to publish a coarse status from a fine state: robot_components' parts nest their leaves
+        inside the five robot_msgs std.MODES, so the status is the ancestor that is a MODE."""
+        chain: list[str] = []
+        parent = self.parents.get(state)
+        while parent is not None:
+            chain.append(parent)
+            parent = self.parents.get(parent)
+        return tuple(reversed(chain))
+
+    def explain(self, state: str | None, inputs: Mapping[str, Any] | None = None, *,
+                event: str = "tick") -> Transition | None:
+        """The row that `step` takes from `state` with these inputs (None = no row is enabled: the state stays).
+
+        SCXML's selection for one active leaf: look at the leaf's own rows, then its parent's, outwards; within one
+        state, rows in document order; the first enabled one wins. Read here with a small safe evaluator of the cond
+        language (names, constants, not/and/or, comparisons, In('state')); `edges` checks it against the engine on
+        every input it enumerates, so the two cannot drift apart unnoticed."""
+        values = self._values(inputs)
+        start = state or self.initial
+        active = {start, *self.ancestors(start)}
+        for owner in (start, *reversed(self.ancestors(start))):
+            for row in self.transitions:
+                if row.source != owner or row.event != event:
+                    continue
+                if row.cond is None or _evaluate(row.cond, values, active):
+                    return row
+        return None
+
+    def domain(self) -> dict[str, tuple[Any, ...]]:
+        """For every input, a few values that between them reach every row: its default, each constant a cond compares
+        it with, and for a number one step either side of each constant; for a string, one value no cond names.
+
+        WHY this is enough: conds compare an input with constants, so the answer can only change at those constants."""
+        constants: dict[str, set] = {name: set() for name in self.inputs}
+        for row in self.transitions:
+            for name, constant in _comparisons(row.cond):
+                if name in constants:
+                    constants[name].add(constant)
+        domain: dict[str, tuple[Any, ...]] = {}
+        for name, default in self.inputs.items():
+            values: list[Any] = [default]
+            if isinstance(default, bool) or default is None and not constants[name]:
+                values += [True, False]
+            for constant in sorted(constants[name], key=repr):
+                if isinstance(constant, (int, float)) and not isinstance(constant, bool):
+                    values += [constant - 1, constant, constant + 1]
+                elif isinstance(constant, tuple):
+                    values += list(constant)
+                else:
+                    values.append(constant)
+            if isinstance(default, str) or any(isinstance(c, str) for c in constants[name]):
+                values.append("<other>")
+            domain[name] = tuple(dict.fromkeys(values))
+        return domain
+
+    def edges(self, *, event: str = "tick", limit: int = 200_000) -> dict[tuple[str, str], tuple[Transition, ...]]:
+        """Every (from, to) move the machine can make on `event`, with the rows that make it: every leaf stepped on
+        every combination of `domain()` by the engine. Self-moves (staying put) are left out.
+
+        Raises RuntimeError if the engine and `explain` disagree on any combination, and ValueError past `limit`
+        combinations (a machine with many free inputs is drawn compact instead)."""
+        import itertools
+
+        domain = self.domain()
+        names = list(domain)
+        count = len(self.states)
+        for values in domain.values():
+            count *= len(values)
+        if count > limit:
+            raise ValueError(f"{self.name}: {count} combinations to enumerate (limit {limit}); draw it compact")
+        found: dict[tuple[str, str], dict[int, Transition]] = {}
+        for leaf in self.states:
+            for combination in itertools.product(*(domain[name] for name in names)):
+                inputs = dict(zip(names, combination))
+                target = self.step(leaf, inputs, event=event)
+                row = self.explain(leaf, inputs, event=event)
+                expected = leaf if row is None else self._enter(row.target or leaf)
+                if expected != target:
+                    raise RuntimeError(f"{self.name}: from {leaf} with {inputs} the engine says {target}, explain says "
+                                       f"{expected} (row {row})")
+                if target != leaf:
+                    found.setdefault((leaf, target), {})[row.order] = row
+        return {key: tuple(rows[order] for order in sorted(rows)) for key, rows in found.items()}
+
+    def _enter(self, state: str) -> str:
+        """The leaf a transition to `state` lands in: itself, or a compound state's initial leaf (its first, unless
+        its `initial` attribute says otherwise)."""
+        while state in self.groups:
+            state = self._initial_child.get(state) or self.groups[state][0]
+        return state
+
+    @property
+    def _initial_child(self) -> dict[str, str]:
+        return object.__getattribute__(self, "_initials")
+
+    def _values(self, inputs: Mapping[str, Any] | None) -> dict[str, Any]:
+        values = dict(self.inputs)
+        if inputs:
+            unknown = set(inputs) - set(self.inputs)
+            if unknown:
+                raise KeyError(f"{self.name}: no input named {sorted(unknown)}; it declares {sorted(self.inputs)}")
+            values.update(inputs)
+        return values
+
+    def box_of(self, state: str) -> str:
+        """The outermost box `state` sits in below the top (the machine's one top-level compound state, if it has a
+        single one): in robot_components' part machines, its std.MODES status. A state with no box is its own."""
+        chain = self.ancestors(state)
+        top = [s for s, p in self.parents.items() if p is None]
+        if len(top) == 1 and chain and chain[0] == top[0]:
+            chain = chain[1:]
+        return chain[0] if chain else state
+
+    def to_dot(self, style: str = "rules", *, event: str = "tick", colors: Mapping[str, str] | None = None,
+               focus: str | None = None) -> str:
+        """Graphviz DOT source of the machine, in one of three drawings of the same machine:
+
+        - `"rules"`: the file as written. A compound state is a box around its states. A row written on a compound
+          state applies from every state inside it, so it starts at that box's note ("any state in X, first match
+          wins"); a row whose cond is `In('y')` starts at y; a row on a leaf starts at the leaf. Few arrows, each one
+          a line of the file with its priority number.
+        - `"moves"`: what can actually happen. Every state to every state it can reach, found by stepping the engine on
+          every input combination (`edges`); each arrow lists the rows that can take it. Every arrow, no shorthand;
+          past a dozen states it is a tangle, so pass `focus="<state>"` to draw only the arrows out of one state.
+        - `"boxes"`: the moves between the boxes (`box_of`: a part's five std.MODES), each arrow listing the rows
+          that can take it. The status-level picture: what a consumer of `status` can see happen.
+
+        `colors` maps a state (leaf or compound) to a fill colour; a compound state's box takes a paler shade."""
+        if style not in ("rules", "moves", "boxes"):
+            raise ValueError(f"style must be 'rules', 'moves' or 'boxes', not {style!r}")
+        if style == "boxes":
+            return self._boxes_dot(event=event, colors=colors or {})
+        colors = dict(colors or {})
+        owners = {row.source for row in self.transitions if row.event == event and row.source in self.groups}
+        out = ['digraph machine {', '  rankdir=LR; bgcolor="transparent"; compound=true;',
+               '  node [shape=box style="rounded,filled" fontname="Helvetica" fontsize=12 fillcolor="#eef3fb" '
+               'color="#5b7db8"];', '  edge [fontname="Helvetica" fontsize=9 color="#555555"];',
+               f'  "::start" [shape=point width=0.12]; "::start" -> "{self.initial}";']
+
+        def fill(state: str) -> str:
+            for owner in (state, *reversed(self.ancestors(state))):
+                if owner in colors:
+                    return colors[owner]
+            return "#eef3fb"
+
+        def draw(state: str, depth: int) -> None:
+            pad = "  " * (depth + 1)
+            if state not in self.groups:
+                out.append(f'{pad}"{state}" [fillcolor="{fill(state)}"];')
+                return
+            out.append(f'{pad}subgraph "cluster_{state}" {{ label="{state}"; fontname="Helvetica-Bold"; fontsize=12; '
+                       f'style="rounded,filled"; fillcolor="{_soft(fill(state))}"; color="#9a9a9a";')
+            if style == "rules" and state in owners:
+                out.append(f'{pad}  "any::{state}" [label="any state in {state}\\n(first match wins)" shape=note '
+                           'fontsize=10 fillcolor="#fff7e0" color="#c49a2c"];')
+            else:
+                out.append(f'{pad}  "anchor::{state}" [shape=point style=invis width=0];')
+            for child in (c for c, p in self.parents.items() if p == state):
+                draw(child, depth + 1)
+            out.append(f"{pad}}}")
+
+        for state in (s for s, p in self.parents.items() if p is None):
+            draw(state, 0)
+
+        def node(state: str) -> tuple[str, str]:
+            """The DOT node an arrow attaches to for `state`, and the cluster to clip it at (compound states)."""
+            if state not in self.groups:
+                return f'"{state}"', ""
+            inner = f'"any::{state}"' if style == "rules" and state in owners else f'"anchor::{state}"'
+            return inner, f"cluster_{state}"
+
+        if style == "moves":
+            for (source, target), rows in self.edges(event=event).items():
+                if focus is not None and source != focus:
+                    continue
+                label = "\\l".join(_dot(_label(row)) for row in rows) + "\\l"
+                out.append(f'  "{source}" -> "{target}" [label="{label}"];')
+        else:
+            for row in self.transitions:
+                if row.event != event or row.target is None:
+                    continue
+                inside = {row.source} | {state for state in self.parents if row.source in self.ancestors(state)}
+                only_in = _in_state(row.cond)
+                if only_in and only_in in inside:
+                    tail, ltail = node(only_in)
+                elif row.source in self.groups:
+                    tail, ltail = f'"any::{row.source}"', ""
+                else:
+                    tail, ltail = node(row.source)
+                head, lhead = node(row.target)
+                if lhead and row.target in inside | set(self.ancestors(row.source)):
+                    lhead = ""  # WHY: graphviz cannot clip an arrow at a box that also holds its tail
+                extra = (f' ltail="{ltail}"' if ltail else "") + (f' lhead="{lhead}"' if lhead else "")
+                out.append(f'  {tail} -> {head} [label="{_dot(_label(row))}"{extra}];')
+        out.append("}")
+        return "\n".join(out)
+
+    def _boxes_dot(self, *, event: str, colors: Mapping[str, str]) -> str:
+        boxes = list(dict.fromkeys(self.box_of(leaf) for leaf in self.states))
+        moves: dict[tuple[str, str], dict[int, Transition]] = {}
+        for (source, target), rows in self.edges(event=event).items():
+            a, b = self.box_of(source), self.box_of(target)
+            if a != b:
+                moves.setdefault((a, b), {}).update({row.order: row for row in rows})
+        out = ['digraph boxes {', '  rankdir=LR; bgcolor="transparent";',
+               '  node [shape=box style="rounded,filled" fontname="Helvetica-Bold" fontsize=13 color="#5b7db8"];',
+               '  edge [fontname="Helvetica" fontsize=9 color="#555555"];',
+               f'  "::start" [shape=point width=0.12]; "::start" -> "{self.box_of(self.initial)}";']
+        for box in boxes:
+            inside = [leaf for leaf in self.states if self.box_of(leaf) == box]
+            label = box if inside == [box] else f'<<b>{box}</b><br/><font point-size="9">{", ".join(inside)}</font>>'
+            label = label if label.startswith("<") else f'"{label}"'
+            out.append(f'  "{box}" [label={label} fillcolor="{colors.get(box, "#eef3fb")}"];')
+        for (a, b), rows in moves.items():
+            label = "\\l".join(_dot(_label(rows[order])) for order in sorted(rows)) + "\\l"
+            out.append(f'  "{a}" -> "{b}" [label="{label}"];')
+        out.append("}")
+        return "\n".join(out)
+
     def to_mermaid(self) -> str:
         """A Mermaid `stateDiagram-v2` of the machine. A transition written on a compound state is drawn once, from
         that state's box (it applies to every state inside it); each arrow is labelled `#order cond` so the
@@ -147,6 +370,7 @@ class Machine:
             lines.append(f"    {t.source} --> {t.target}: {label.replace(':', ' ')}")
         return "\n".join(lines)
 
+
 def _names(cond: str | None) -> set[str]:
     if not cond:
         return set()
@@ -155,6 +379,95 @@ def _names(cond: str | None) -> set[str]:
     except SyntaxError:
         return set()
     return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+
+
+def _label(row: Transition) -> str:
+    return f"#{row.order} " + (row.cond or "otherwise")
+
+
+def _dot(text: str) -> str:
+    return text.replace('"', '\\"')
+
+
+def _soft(color: str) -> str:
+    """A paler version of a #rrggbb fill, for a compound state's box behind its leaves."""
+    if not (color.startswith("#") and len(color) == 7):
+        return color
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    return "#{:02x}{:02x}{:02x}".format(*(round(c + (255 - c) * 0.55) for c in (r, g, b)))
+
+
+def _in_state(cond: str | None) -> str | None:
+    """The state a cond of the form `In('x')` (alone, or `In('x') and ...`) restricts the row to, else None."""
+    if not cond:
+        return None
+    tree = ast.parse(cond, mode="eval").body
+    first = tree.values[0] if isinstance(tree, ast.BoolOp) and isinstance(tree.op, ast.And) else tree
+    if isinstance(first, ast.Call) and getattr(first.func, "id", None) == "In" and first.args \
+            and isinstance(first.args[0], ast.Constant):
+        return first.args[0].value
+    return None
+
+
+def _comparisons(cond: str | None) -> list[tuple[str, Any]]:
+    """(input name, constant) for every comparison in a cond (`x == 'a'`, `n > 3`, `x in ('a', 'b')`)."""
+    if not cond:
+        return []
+    found = []
+    for node in ast.walk(ast.parse(cond, mode="eval")):
+        if isinstance(node, ast.Compare):
+            sides = [node.left, *node.comparators]
+            names = [side.id for side in sides if isinstance(side, ast.Name)]
+            for side in sides:
+                try:
+                    constant = ast.literal_eval(side)
+                except ValueError:
+                    continue
+                found += [(name, constant) for name in names]
+    return found
+
+
+_OPS = {ast.Eq: lambda a, b: a == b, ast.NotEq: lambda a, b: a != b, ast.Lt: lambda a, b: a < b,
+        ast.LtE: lambda a, b: a <= b, ast.Gt: lambda a, b: a > b, ast.GtE: lambda a, b: a >= b,
+        ast.In: lambda a, b: a in b, ast.NotIn: lambda a, b: a not in b}
+
+
+def _evaluate(cond: str, values: Mapping[str, Any], active: set[str]) -> bool:
+    """A cond's truth: the cond language of the machines here (names, constants, tuples, not/and/or, comparisons,
+    In('state')), and nothing else - anything outside it raises instead of being guessed at."""
+
+    def value(node: ast.AST) -> Any:
+        if isinstance(node, ast.Expression):
+            return value(node.body)
+        if isinstance(node, ast.Constant):
+            return node.value
+        if isinstance(node, ast.Tuple):
+            return tuple(value(item) for item in node.elts)
+        if isinstance(node, ast.Name):
+            if node.id in ("True", "False", "None"):
+                return {"True": True, "False": False, "None": None}[node.id]
+            return values[node.id]
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+            return not value(node.operand)
+        if isinstance(node, ast.BoolOp):
+            parts = (value(item) for item in node.values)
+            return all(parts) if isinstance(node.op, ast.And) else any(parts)
+        if isinstance(node, ast.Compare):
+            left = value(node.left)
+            for op, right_node in zip(node.ops, node.comparators):
+                right = value(right_node)
+                if type(op) not in _OPS or not _OPS[type(op)](left, right):
+                    return False
+                left = right
+            return True
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "In":
+            return value(node.args[0]) in active
+        raise ValueError(f"cond {cond!r}: {ast.dump(node)} is outside the cond language explain reads")
+
+    try:
+        return bool(value(ast.parse(cond, mode="eval")))
+    except TypeError:
+        return False  # WHY: the engine's evaluator treats a comparison it cannot make ('<other>' > 3) as not enabled
 
 
 def load_machine(source: str | Path) -> Machine:
@@ -189,6 +502,9 @@ def load_machine(source: str | Path) -> Machine:
     leaves_under: dict[str, tuple[str, ...]] = {}
     transitions: list[Transition] = []
 
+    parents: dict[str, str | None] = {}
+    initials: dict[str, str] = {}
+
     def walk(element: ET.Element) -> list[str]:
         under: list[str] = []
         for child in element:
@@ -196,6 +512,9 @@ def load_machine(source: str | Path) -> Machine:
             if tag not in ("state", "final"):
                 continue
             state_id = child.get("id")
+            parents[state_id] = element.get("id") if element is not root else None
+            if child.get("initial"):
+                initials[state_id] = child.get("initial")
             inner = walk(child)
             if inner:
                 compound.append(state_id)
@@ -224,7 +543,7 @@ def load_machine(source: str | Path) -> Machine:
     chart = load(source, format="scxml") if inline else load(str(path))
     return Machine(name=root.get("name") or (path.stem if path else "machine"), path=path, initial=initial, states=tuple(leaves),
                    compound=tuple(compound), inputs=inputs, transitions=tuple(transitions), groups=leaves_under,
-                   _chart=chart)
+                   parents=parents, _chart=chart, _initials=initials)
 
 
 __all__ = ["IMPURE_TAGS", "Machine", "Transition", "UNSUPPORTED_TAGS", "load_machine"]
