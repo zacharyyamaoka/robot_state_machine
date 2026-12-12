@@ -26,7 +26,7 @@ import numpy as np
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import PythonLexer, XmlLexer
-from robot_msgs.control import ServoSettings, ServoState
+from robot_msgs.control import ServoConfig, ServoState
 from robot_msgs.interaction import CommandRequest
 from robot_msgs.std import Header
 
@@ -75,7 +75,7 @@ class ScriptedServo:
     def __init__(self):
         self.name, self.stamp, self.tick = "j1", 0.0, 0
         self.fault, self.read_error, self.mode = 0, None, "operational"
-        self._settings = ServoSettings(max_effort=2.0, max_velocity=3.0, watchdog_timeout=0.1)
+        self._settings = ServoConfig(max_effort=2.0, max_velocity=3.0, watchdog_timeout=0.1)
 
     def read(self):
         if self.read_error is not None:
