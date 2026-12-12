@@ -7,7 +7,7 @@ one_line = "A state machine as an SCXML file + inputs in -> the next state out, 
 languages = ["python"]
 
 [links]
-github = "https://github.com/zacharyyamaoka/robot-state-machine"
+github = "https://github.com/zacharyyamaoka/robot_state_machine"
 docs = "https://zacharyyamaoka.github.io/robot_state_machine/"
 
 # One entry per thing this package stands on. kind = "stock" (off the shelf) or "ours" (one of Zach's packages: its name

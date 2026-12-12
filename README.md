@@ -19,7 +19,7 @@ tests/test_readme.py runs the quick start. -->
 
 <!-- --8<-- [start:quickstart] -->
 ```bash
-pip install "robot-state-machine @ git+https://github.com/zacharyyamaoka/robot-state-machine"
+pip install "robot-state-machine @ git+https://github.com/zacharyyamaoka/robot_state_machine"
 ```
 
 ```python
