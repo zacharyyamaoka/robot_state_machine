@@ -65,9 +65,9 @@ at the state it names, not at the box's "any state" note, so the picture shows w
 
 ## Events and a row with none
 
-`step` fires one event, `"tick"` unless you pass another, and only rows with that `event` are candidates. Give every
-row an `event`: a row without one is an SCXML *eventless* transition, which the engine fires on its own after any
-event, and which `explain`, `edges` and the drawings do not read. An event with no row at all changes nothing:
+`step` fires one event, `"tick"` unless you pass another, and only rows with that `event` are candidates. Every
+row needs an `event`: a row without one is an SCXML *eventless* transition, which the engine would fire on its own
+after any event (so one step could take several rows), and `load_machine` refuses it. An event with no row at all changes nothing:
 
 ```python
 door.step("open", event="kick")   # "open"

@@ -38,6 +38,11 @@ IMPURE_TAGS = ("assign", "script", "send", "raise", "log", "invoke", "onentry", 
 """Executable content. WHY refused: any of these makes a step do something besides choosing a state (write the
 datamodel, emit an event, run code), and then neither the memo nor 'the state string is the whole memory' holds."""
 
+MEMO_SIZE = 4096
+"""How many (state, event, inputs) answers a machine remembers. WHY a cap: an input that is a raw measurement (a float
+that changes every tick) makes every step a new key; uncapped, the memo would grow forever. Pass decisions (a bool, an
+enum), not measurements, and the memo stays small and every step is a hit."""
+
 UNSUPPORTED_TAGS = ("parallel", "history")
 """WHY refused for now: with either, the active configuration is no longer one leaf state, so it no longer fits in the
 one status string a component publishes. Lift this when a machine needs regions, with a state that is a tuple."""
@@ -78,12 +83,13 @@ class Machine:
     _memo: dict = field(default_factory=dict, repr=False, compare=False)
 
     def step(self, state: str | None, inputs: Mapping[str, Any] | None = None, *, event: str = "tick") -> str:
-        """The state after `event` arrives in `state` with these `inputs` (None/"" = the machine's initial state).
+        """The state after `event` arrives in `state` with these `inputs` (None/"" = the machine's initial state; a
+        box (compound state) = the state that box starts in, `enter(box)`).
 
         Inputs left out take their datamodel default; a name the machine does not declare raises (a typo would
         otherwise silently read the default forever)."""
         values = self._values(inputs)
-        start = state or self.initial
+        start = self.enter(state) if state in self.groups else (state or self.initial)
         if start not in self.states:
             raise ValueError(f"{self.name}: {start!r} is not one of its states {list(self.states)}")
         try:
@@ -95,6 +101,8 @@ class Machine:
             return self._memo[key]
         answer = self._run(start, values, event)
         if key is not None:
+            if len(self._memo) >= MEMO_SIZE:
+                self._memo.pop(next(iter(self._memo)))  # WHY oldest first: dicts keep insertion order
             self._memo[key] = answer
         return answer
 
@@ -208,7 +216,7 @@ class Machine:
                 inputs = dict(zip(names, combination))
                 target = self.step(leaf, inputs, event=event)
                 row = self.explain(leaf, inputs, event=event)
-                expected = leaf if row is None else self._enter(row.target or leaf)
+                expected = leaf if row is None else self.enter(row.target or leaf)
                 if expected != target:
                     raise RuntimeError(f"{self.name}: from {leaf} with {inputs} the engine says {target}, explain says "
                                        f"{expected} (row {row})")
@@ -216,9 +224,9 @@ class Machine:
                     found.setdefault((leaf, target), {})[row.order] = row
         return {key: tuple(rows[order] for order in sorted(rows)) for key, rows in found.items()}
 
-    def _enter(self, state: str) -> str:
-        """The leaf a transition to `state` lands in: itself, or a compound state's initial leaf (its first, unless
-        its `initial` attribute says otherwise)."""
+    def enter(self, state: str) -> str:
+        """The state a transition to `state` lands in: itself, or for a box (compound state) the state it starts in
+        (its `initial` attribute, else its first)."""
         while state in self.groups:
             state = self._initial_child.get(state) or self.groups[state][0]
         return state
@@ -352,24 +360,29 @@ class Machine:
         return "\n".join(out)
 
     def to_mermaid(self) -> str:
-        """A Mermaid `stateDiagram-v2` of the machine. A transition written on a compound state is drawn once, from
-        that state's box (it applies to every state inside it); each arrow is labelled `#order cond` so the
-        first-match priority stays readable. Rows that stay put (a target equal to the only leaf) are still drawn."""
-        lines = ["stateDiagram-v2"]
-        for group, inside in self.groups.items():
-            lines.append(f"    state {group} {{")
-            lines.append(f"        [*] --> {self.initial if self.initial in inside else inside[0]}")
-            lines.extend(f"        {leaf}" for leaf in inside)
-            lines.append("    }")
-        if not self.groups:
-            lines.append(f"    [*] --> {self.initial}")
+        """A Mermaid `stateDiagram-v2`: boxes nested as written, each row an arrow from the state it is written on,
+        labelled `#order cond` (first match wins in that order)."""
+        lines = ["stateDiagram-v2", f"    [*] --> {self.initial}"]
+
+        def draw(state: str, depth: int) -> None:
+            pad = "    " * depth
+            if state in self.groups:
+                lines.append(f"{pad}state {state} {{")
+                lines.append(f"{pad}    [*] --> {self.enter(state)}")
+                for child in (c for c, p in self.parents.items() if p == state):
+                    draw(child, depth + 1)
+                lines.append(f"{pad}}}")
+            else:
+                lines.append(f"{pad}{state}")
+
+        for state in (s for s, p in self.parents.items() if p is None):
+            draw(state, 1)
         for t in self.transitions:
             if t.target is None:
                 continue
             label = f"#{t.order} " + (t.cond or "otherwise")
             lines.append(f"    {t.source} --> {t.target}: {label.replace(':', ' ')}")
         return "\n".join(lines)
-
 
 def _names(cond: str | None) -> set[str]:
     if not cond:
@@ -531,6 +544,10 @@ def load_machine(source: str | Path) -> Machine:
         if state.tag.removeprefix(SCXML_NS) not in ("state", "final"):
             continue
         for row in state.findall(f"{SCXML_NS}transition"):
+            if not row.get("event"):
+                raise ValueError(f"{where}: a <transition> in {state.get('id')!r} has no event. SCXML fires such a row "
+                                 f"on its own after any event, so one step could take several rows; give it an "
+                                 f"event (\"tick\") - a robot_state_machine step takes exactly one")
             order += 1
             transitions.append(Transition(source=state.get("id"), target=row.get("target"), event=row.get("event"),
                                           cond=row.get("cond"), order=order))
@@ -546,4 +563,4 @@ def load_machine(source: str | Path) -> Machine:
                    parents=parents, _chart=chart, _initials=initials)
 
 
-__all__ = ["IMPURE_TAGS", "Machine", "Transition", "UNSUPPORTED_TAGS", "load_machine"]
+__all__ = ["IMPURE_TAGS", "MEMO_SIZE", "Machine", "Transition", "UNSUPPORTED_TAGS", "load_machine"]

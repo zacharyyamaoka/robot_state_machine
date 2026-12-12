@@ -153,3 +153,34 @@ def test_rules_drawing_starts_an_in_row_at_its_box():
     text = load_machine(NESTED).to_dot("rules")
     assert '"any::lamp" -> "lit" [label="#3' not in text
     assert 'ltail="cluster_broken"' in text
+
+
+def test_an_eventless_row_is_refused():
+    """A row with no event fires on its own after any event (SCXML), which explain/edges/drawings would not show."""
+    with pytest.raises(ValueError, match="no event"):
+        load_machine('<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" initial="a">'
+                     '<state id="a"><transition event="go" target="c"/><transition target="b"/></state>'
+                     '<state id="b"/><state id="c"/></scxml>')
+
+
+def test_the_memo_is_bounded():
+    from robot_state_machine.machine import MEMO_SIZE
+
+    door = load_machine(DOOR)
+    for i in range(MEMO_SIZE + 50):
+        door.step("closed", {"force": float(i)}, event="push")
+    assert len(door._memo) <= MEMO_SIZE
+
+
+def test_enter_is_public_and_step_starts_from_a_box():
+    lamp = load_machine(NESTED)
+    assert lamp.enter("broken") == "dark" and lamp.enter("lit") == "lit"
+    assert lamp.step("broken", {"on": True}) == "lit", "a box name starts from the box's first state"
+
+
+def test_mermaid_nests_boxes():
+    text = load_machine(NESTED).to_mermaid()
+    assert "state lamp {" in text and "state working {" in text and "state broken {" in text
+    assert text.count("        unlit") == 0 or text.count("unlit\n") >= 1
+    lines = text.splitlines()
+    assert lines.index("    state lamp {") < next(i for i, l in enumerate(lines) if l.strip() == "state working {")

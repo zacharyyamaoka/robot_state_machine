@@ -37,14 +37,17 @@ written here may change. (Every line is checked by `tests/test_machine.py`.)
 | `<parallel>`, `<history>` (`UNSUPPORTED_TAGS`) | at load | `ValueError`: the state would be more than one leaf |
 | A root that is not `<scxml>` | at load | `ValueError` |
 | An input name the file does not declare | `step` | `KeyError`, listing the declared names |
-| A state name the machine does not have (including a box name) | `step` | `ValueError`, listing the states |
+| A state name the machine does not have (a box name starts from `enter(box)`) | `step` | `ValueError`, listing the states |
 | Too many input combinations to enumerate | `edges` | `ValueError` past `limit` (default 200 000): draw with `rules` or `boxes` instead |
+
+## Limits
+
+- **Rows with no `event`** are refused at load: SCXML would fire such an eventless row by itself after any event, so
+  one step could take several rows.
+- **A bounded memo.** The memo keeps the last `MEMO_SIZE` (4096) distinct `(state, event, inputs)` answers, oldest
+  dropped first. Inputs that carry a raw, continuously changing number make every step a miss (~500 us); pass
+  decisions, not measurements (see [why pure](why-pure.md#the-memo)).
 
 ## What is *not* promised
 
-- **Rows with no `event`.** SCXML fires such an eventless row by itself after any event; `explain`, `edges` and the
-  drawings do not read it. Give every row an `event`.
-- **A bounded memo.** The memo keeps every distinct `(state, event, inputs)` it sees. Inputs that carry a raw
-  continuously-changing number defeat it and grow it (see [why pure](why-pure.md#the-memo)); pass decisions, not
-  measurements.
 - **The `Machine` fields starting with `_`** and the engine behind them.
