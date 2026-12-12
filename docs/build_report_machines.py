@@ -330,6 +330,18 @@ std.MODES word.</li>
 <li><code>part_status.scxml</code> is gone, replaced by <code>part.scxml</code>; <code>transition()</code> still works.</li>
 <li>Undo all of it: <code>git -C ~/robot_components revert {head(COMPONENTS)}</code>.</li>
 </ul></li>
+<li><b>Also landed:</b>
+<ul>
+<li>The docs agent's four findings, each fixed with a test that failed first: rows with no event are refused, the cache is
+capped at 4096 answers, <code>enter(box)</code> is public, and the Mermaid drawing nests boxes.</li>
+<li>robot_bt is renamed to <code>robot_behaviour_tree</code> (<code>import robot_behaviour_tree as robot_bt</code>):
+package <code>faa07e1</code>, GitHub repo, folder. The old path and <code>import robot_bt</code> still work through a
+symlink and an alias.</li>
+<li>Its dependents are updated on their main: robot_skills, robot_sdk, robot_msgs, pick_loop_agent, sim2real,
+like_keras, robot_dashboards, hardware_interface_agent and bam_ws.repos.</li>
+<li>Kept as <code>robot_bt</code> for now, because saved files and pinned rig copies read them: the
+<code>ROBOT_BT_*</code> environment variables, the C++ namespace, the Foxglove schema names and the npm scope.</li>
+</ul></li>
 <li><b>Left, next:</b>
 <ul>
 <li>The robot machine has no component stepping it yet. <code>status.robot_inputs()</code> builds its context from part
