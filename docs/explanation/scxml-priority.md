@@ -3,6 +3,17 @@
 A tick can enable several rows at once. SCXML picks exactly one, by a fixed rule. If you remember one page about
 writing machines, make it this one.
 
+```mermaid
+flowchart TD
+  tick([a tick in one leaf state]) --> own{"leaf's own rows:<br/>event matches and cond true?"}
+  own -- yes, first in file order --> taken([that row is taken])
+  own -- no --> box{"its box's rows"}
+  box -- yes --> taken
+  box -- no --> outer{"the next box out, and so on"}
+  outer -- yes --> taken
+  outer -- no --> stay([no row: the state stays])
+```
+
 ## The rule
 
 For a machine that is in one leaf state, on one event:

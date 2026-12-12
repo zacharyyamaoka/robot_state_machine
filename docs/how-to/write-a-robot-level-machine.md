@@ -5,6 +5,15 @@
 A robot does not read a driver. It listens to its parts' statuses and counts them. The robot's machine reads those
 counts, so it is the same kind of file as a part's: five boxes, states inside, first enabled row wins.
 
+```mermaid
+flowchart LR
+  parts([each part's status]) --> counts["robot_inputs: count parts per status"]
+  facts([control_enabled, homed, homing, busy]) --> counts
+  counts --> step["robot machine.step: worst part wins"]
+  step --> state[robot sm_state]
+  state --> status([robot status = its box])
+```
+
 ## 1. Turn part statuses into counts
 
 A part's `status` is one of five words. Count how many parts are in each, treating a part that has not published yet

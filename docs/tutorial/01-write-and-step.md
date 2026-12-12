@@ -3,6 +3,12 @@
 A state machine is a table: *in this state, when this happens and this is true, go to that state*. Here it is a plain
 text file in the W3C standard format for state machines, SCXML. You write the table; the package runs it.
 
+```mermaid
+flowchart LR
+  closed -- "push, not locked" --> open
+  open -- close --> closed
+```
+
 ## Write it
 
 A door. `push` opens it unless it is locked; `close` shuts it.

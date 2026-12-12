@@ -4,6 +4,15 @@ One machine has three honest pictures. They differ in what they choose to show, 
 show. All three come from [`to_dot`](../reference/index.md). They are drawn here from robot_components' servo machine (ten
 states); the `plot_03_three_drawings` example draws a smaller part machine all three ways.
 
+```mermaid
+flowchart LR
+  file[(machine.scxml)] --> machine[load_machine]
+  machine --> rules["to_dot rules: the rows as written"]
+  machine --> moves["to_dot moves: every possible move"]
+  machine --> boxes["to_dot boxes: the status level"]
+  machine --> mer["to_mermaid: a quick web picture"]
+```
+
 ## `rules`: the file as written
 
 ![rules](../assets/drawings/servo-rules.svg)

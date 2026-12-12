@@ -3,6 +3,13 @@
 What goes in, what comes out, and what it refuses. Anything a caller may rely on is written here; anything not
 written here may change. (Every line is checked by `tests/test_machine.py`.)
 
+```mermaid
+flowchart LR
+  given([an SCXML file or string<br/>a state name<br/>inputs and an event]) --> package[load_machine, then Machine.step]
+  package --> returned([the next leaf state<br/>explain: the row taken<br/>box_of: the status box])
+  package -.-> refused{{ValueError: executable content, parallel, history, unknown state<br/>KeyError: undeclared input}}
+```
+
 ## In
 
 - **A machine:** `load_machine(source)`, where `source` is a path to an SCXML file, or the document itself as a string

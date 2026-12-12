@@ -4,6 +4,21 @@ A real part has many states that mean something to a maintainer (`faulted`, `rea
 but a consumer on the network wants one of a few readiness words. SCXML lets a state sit inside another state, a *box*.
 The fine states stay inside; the boxes are the coarse words.
 
+```mermaid
+flowchart TD
+  subgraph motor["motor: holds the rows"]
+    subgraph offline
+      unreachable
+    end
+    subgraph maintenance
+      faulted
+    end
+    subgraph operational
+      ready
+    end
+  end
+```
+
 ## A motor with three boxes
 
 ```xml

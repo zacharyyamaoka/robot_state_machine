@@ -7,6 +7,14 @@ machine.step(state, inputs, event="tick") -> state
 The state string you pass in is the machine's **whole memory**. Nothing is stored in the `Machine`; the same arguments
 always give the same answer.
 
+```mermaid
+flowchart LR
+  state[(sm_state, kept by the component)] --> step["machine.step(state, inputs, event)"]
+  inputs([inputs: the facts this tick]) --> step
+  step --> next([next state])
+  next --> state
+```
+
 ## What that buys a component
 
 - **The state is yours to keep, show and save.** A component holds `sm_state` as one string in its state. Restarting

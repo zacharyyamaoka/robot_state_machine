@@ -11,6 +11,18 @@ has the reasoning.
 | know whether A can ever lead to B, and by which row | `"moves"` (with `focus=` past about 12 states) |
 | show the status level to someone | `"boxes"` |
 
+```mermaid
+flowchart LR
+  machine[a loaded machine] --> pick{which question?}
+  pick -- review the file --> rules["to_dot rules"]
+  pick -- can A reach B --> moves["to_dot moves"]
+  pick -- show the status level --> boxes["to_dot boxes"]
+  rules --> dot[dot -Tsvg]
+  moves --> dot
+  boxes --> dot
+  dot --> svg([an SVG])
+```
+
 ## Render it
 
 `to_dot` returns Graphviz text. Needs the `dot` program (`apt install graphviz`).

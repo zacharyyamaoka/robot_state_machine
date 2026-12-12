@@ -16,6 +16,14 @@ motor.explain("ready", {"answers": True}, event="kick")
 `order` is the row's position in the file, counting every `<transition>` from the top. `explain` takes the same
 arguments as `step` and agrees with it: the row it names is the row `step` took.
 
+```mermaid
+flowchart LR
+  args(["state, inputs, event"]) --> step[machine.step]
+  args --> explain[machine.explain]
+  step --> next([next state])
+  explain --> row([the row step took, or None])
+```
+
 ## How a row is picked
 
 SCXML's rule, for a machine that is in one leaf:

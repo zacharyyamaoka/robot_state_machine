@@ -11,6 +11,13 @@ open("motor.dot", "w").write(motor.to_dot("rules"))
 dot -Tsvg motor.dot -o motor.svg
 ```
 
+```mermaid
+flowchart LR
+  motor[motor machine] --> rules["rules: one arrow per row"]
+  motor --> moves["moves: every possible move"]
+  motor --> boxes["boxes: the status level"]
+```
+
 ## `rules`: the file as written
 
 ```python

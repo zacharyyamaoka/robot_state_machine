@@ -12,6 +12,14 @@ for trees.
 | What our package adds | a thin loader and the cell's leaves | `step` as a pure function, `explain`, `check`, `edges`, the drawings |
 | Who gives it context | the component, through the blackboard | the component, through the inputs |
 
+```mermaid
+flowchart LR
+  file[(W3C SCXML file)] --> engine["python-statemachine, the stock engine"]
+  engine --> ours["robot_state_machine: step, explain, check, edges, drawings"]
+  ours --> component([a component's sm_state and status])
+  file -. refused at load .-> refuse{{executable content, parallel, history}}
+```
+
 ## What we get for not writing our own
 
 - **Semantics somebody else got right.** First enabled row wins, a state's own rows before its box's, `In('x')`: that

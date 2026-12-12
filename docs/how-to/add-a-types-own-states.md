@@ -5,6 +5,15 @@
 Every part machine nests its states inside the same five boxes, so the status stays one of five words. A type adds
 **states inside a box** and the **row that leads there**; it never adds a box.
 
+```mermaid
+flowchart LR
+  copy[1 copy the generic part machine] --> data[2 declare the input in data]
+  data --> state[3 add the state inside a box]
+  state --> row[4 add the row in priority order]
+  row --> ctx[5 pass the context from the component]
+  ctx --> check[6 run machine.check]
+```
+
 ## 1. Start from the part machine
 
 Copy the generic `part.scxml`. Its rows are the same in every part machine (robot_components tests that), so keep

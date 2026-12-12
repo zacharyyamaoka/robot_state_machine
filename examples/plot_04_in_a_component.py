@@ -114,12 +114,12 @@ for pattern in patterns:
           f"late joiner (tick {LATE_JOINER}) hears at tick {joined}")
 
 COLOURS = {"initialization": "#fde8b0", "operational": "#bfe5c0", "maintenance": "#c9d6f2", "offline": "#f4c1c1"}
-states = sorted(PART.states, key=lambda s: (list(COLOURS).index(PART.box_of(s)), s))  # grouped by box
+states = sorted(PART.states, key=lambda state: (list(COLOURS).index(PART.box_of(state)), state))  # grouped by box
 figure, axes = plt.subplots(4, 1, figsize=(12.8, 8), sharex=True, gridspec_kw={"height_ratios": [3, 1, 1, 1]})
 timeline = axes[0]
 for tick, (sm_state, status) in enumerate(history):
     timeline.axvspan(tick, tick + 1, color=COLOURS[status], lw=0)
-timeline.step(range(TICKS + 1), [states.index(s) for s, _ in history] + [states.index(history[-1][0])], where="post",
+timeline.step(range(TICKS + 1), [states.index(sm_state) for sm_state, _ in history] + [states.index(history[-1][0])], where="post",
               color="#333", lw=2.5)
 timeline.set_yticks(range(len(states)), states, fontsize=11)
 timeline.set_title("the part's sm_state (background colour = its status box)", fontsize=15, loc="left")
