@@ -137,8 +137,10 @@ stopped arriving means the component is gone, whatever the last `status` said.
   loads a file from `machines/` once and checks its boxes are exactly the std.MODES; `part_inputs(...)` builds the
   context; `step(machine, sm_state, inputs)` returns `(sm_state, status)`.
 - `RobotComponent._status` in [`robot.py`](https://github.com/zacharyyamaoka/robot_components/blob/main/src/robot_components/robot.py):
-  the shell above. It keeps `state.sm_state` and `state.status`, steps every tick, and returns the status **only
-  when the box changed or `get_status` asked**; a new status also forces a diagnostics record so the two agree.
+  the shell above. It keeps `state.sm_state` and `state.status`, steps every tick, and publishes a robot_msgs
+  `ComponentStatus` (lifecycle / mode.leaf / activity, robot_components PEP 0009) **only when it changed or
+  `get_status` asked**; a new status also forces a diagnostics record so the two agree. While like_keras A88 holds the
+  component out of `active`, `runtime_report` steps the machine on its `lifecycle` input instead.
 - `machine_inputs()` on a component type: its own context for its own states, beyond the part inputs. See
   [add a type's own states](add-a-types-own-states.md).
 - The decision and its alternatives: robot_components `docs/peps/0007-a-state-machine-per-component-type.md`.
